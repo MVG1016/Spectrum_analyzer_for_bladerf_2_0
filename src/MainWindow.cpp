@@ -103,14 +103,22 @@ MainWindow::MainWindow() {
         form->addRow(text, row);
     }
     form->addRow("Rows", depth_);
-    header("FM radio");
-    auto station = spin(100, 70.5, 6000, 1);
+    header("Audio receiver");
+    auto station = spin(100, 70.5, 6000, 4);
     station->setSingleStep(0.1);
+    auto mode = new QComboBox;
+    mode->addItems({"WFM (broadcast)", "NFM (radios)", "AM (airband)", "USB", "LSB"});
+    connect(mode, &QComboBox::currentIndexChanged, this, [this, station](int index) {
+        fm_.mode = index;
+        const double steps[] = {0.1, 0.0125, 0.005, 0.0001, 0.0001};  // МГц
+        station->setSingleStep(steps[index]);
+    });
     auto volume = new QSlider(Qt::Horizontal);
     volume->setRange(0, 100);
     volume->setValue(50);
-    listen_ = new QPushButton("Listen to FM");
-    form->addRow("Station, MHz", station);
+    listen_ = new QPushButton("Listen");
+    form->addRow("Mode", mode);
+    form->addRow("Frequency, MHz", station);
     form->addRow("Volume", volume);
     form->addRow(listen_);
     connect(station, &QDoubleSpinBox::valueChanged, this, [this](double v) { fm_.mhz = v; });
@@ -364,12 +372,12 @@ void MainWindow::transmitFinished(bool ok) {
 
 void MainWindow::startFm() {
     const int gain = static_cast<int>(gain_->value());
-    journal(QString("FM: %1 MHz, gain %2, RX%3").arg(fm_.mhz.load()).arg(gain).arg(channel_->currentIndex() + 1));
+    journal(QString("Audio: mode %4, %1 MHz, gain %2, RX%3").arg(fm_.mhz.load()).arg(gain).arg(channel_->currentIndex() + 1).arg(QStringList{"WFM", "NFM", "AM", "USB", "LSB"}[fm_.mode]));
     stopWorker();
     cancel_ = false;
     recording_ = true;  // как и запись, несовместимо с передачей
     setBusy(true);
-    setStatus("Playing FM (press Stop to end)");
+    setStatus("Listening (press Stop to end)");
     device_.setChannel(channel_->currentIndex());
     worker_ = std::thread([this, gain, run = run_] {
         const bool ok = runFm(device_, gain, fm_, cancel_);

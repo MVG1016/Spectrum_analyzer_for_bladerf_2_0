@@ -2,8 +2,11 @@
 #include "BladeRfDevice.h"
 #include <atomic>
 
+enum AudioMode { WFM, NFM, AM, USB, LSB };  // порядок как в списке окна
+
 struct FmControls {                       // меняются из окна во время приёма
     std::atomic<double> mhz{100.0};
+    std::atomic<int> mode{WFM};
     std::atomic<int> volume{50};          // 0..100
 };
 

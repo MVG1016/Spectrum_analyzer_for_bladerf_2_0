@@ -106,4 +106,4 @@ iq = (raw[0::2] + 1j * raw[1::2]) / 2048.0
 - **Freezes when restarting reception during transmission:** stop TX, reconnect the board and restart.
 
 
-![alt text](Wideband_spectrum.png)
+![alt text](/pics/Wideband_spectrum.png)

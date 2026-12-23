@@ -104,15 +104,29 @@ bool runFm(BladeRfDevice& device, int gainDb, const FmControls& controls,
     if (!device.startRx(static_cast<uint32_t>(kRate), 1500000, gainDb)) return false;
     device.setQuickTune(false);
 
-    Decimator<std::complex<float>> channel(100000 / kRate, 8);  // 1.92 МГц -> 240 кГц
-    Decimator<float> sound(15000.0 / 240000, 5);                // 240 кГц -> 48 кГц
+    using Complex = std::complex<float>;
+    Decimator<Complex> channel(100000 / kRate, 8);      // 1.92 МГц -> 240 кГц
+    Decimator<Complex> narrow(12000.0 / 240000, 5);     // 240 кГц -> 48 кГц (узкие режимы)
+    Decimator<Complex> select(8000.0 / 48000, 1);       // фильтр текущего режима
+    Decimator<float> sound(15000.0 / 240000, 5);        // звук WFM
     const auto step = std::polar(1.0, -2 * kPi * kOffset / kRate);
-    std::complex<double> osc = 1;
-    std::complex<float> previous = 1, y;
+    const auto shift = std::polar(1.0, 2 * kPi * 1500 / 48000);  // середина полосы SSB
+    std::complex<double> osc = 1, ssb = 1;
+    Complex previous = 1, y, z;
     const float alpha = static_cast<float>(1 - std::exp(-1.0 / (48000 * 50e-6)));  // де-эмфазис 50 мкс
-    float smooth = 0, mono = 0;
+    float smooth = 0, mono = 0, carrier = 0, peak = 0.01f, gain = 0;
     double tuned = 0;
+    int mode = -1;
     std::vector<int16_t> iq(8192 * 2);
+    auto play = [&](float v) {
+        audio.write(static_cast<short>(std::clamp(v * gain, -32767.0f, 32767.0f)));
+    };
+    auto discriminate = [&](Complex v, double sampleRate, double deviation) {
+        const float out = std::arg(v * std::conj(previous))
+                          * static_cast<float>(sampleRate / (2 * kPi * deviation));
+        previous = v;
+        return out;
+    };
     bool ok = true;
     while (ok && !cancel) {
         const double mhz = controls.mhz;
@@ -122,20 +136,45 @@ bool runFm(BladeRfDevice& device, int gainDb, const FmControls& controls,
         }
         ok = ok && device.read(iq);
         if (!ok) break;
-        const float gain = controls.volume / 100.0f * 32000.0f;
+        if (controls.mode != mode) {
+            mode = controls.mode;
+            const double cutoff = mode == NFM ? 8000 : mode == AM ? 5000 : 1350;
+            select = Decimator<Complex>(cutoff / 48000, 1);
+            carrier = 0;
+            peak = 0.01f;
+        }
+        gain = controls.volume / 100.0f * 32000.0f;
         for (size_t k = 0; k < iq.size(); k += 2) {
             const std::complex<double> x = std::complex<double>(iq[k], iq[k + 1]) * osc;
             osc *= step;
-            if (!channel.push(std::complex<float>(x), y)) continue;
-            // частотный детектор: приращение фазы, девиация 75 кГц = 1.0
-            const float demod = std::arg(y * std::conj(previous))
-                                * static_cast<float>(240000 / (2 * kPi * 75000));
-            previous = y;
-            if (!sound.push(demod, mono)) continue;
-            smooth += alpha * (mono - smooth);
-            audio.write(static_cast<short>(std::clamp(smooth * gain, -32767.0f, 32767.0f)));
+            if (!channel.push(Complex(x), y)) continue;
+            if (mode == WFM) {
+                if (!sound.push(discriminate(y, 240000, 75000), mono)) continue;
+                smooth += alpha * (mono - smooth);
+                play(smooth);
+                continue;
+            }
+            if (!narrow.push(y, z)) continue;
+            const bool single = mode == USB || mode == LSB;
+            // для SSB нужную боковую сдвигаем к нулю, фильтруем и возвращаем
+            const Complex turn = single ? Complex(mode == USB ? std::conj(ssb) : ssb) : Complex(1);
+            Complex v;
+            select.push(z * turn, v);
+            if (mode == NFM) {
+                play(discriminate(v, 48000, 5000));
+            } else if (mode == AM) {
+                const float level = std::abs(v);
+                carrier += 0.001f * (level - carrier);
+                if (carrier > 0) play(0.7f * (level - carrier) / carrier);
+            } else {
+                const float audioOut = (v * std::conj(turn)).real();
+                peak = (std::max)(std::abs(audioOut), peak * 0.9999f);  // АРУ
+                play(0.7f * audioOut / (std::max)(peak, 2.0f));
+                ssb *= shift;
+            }
         }
         osc /= std::abs(osc);  // не даём накапливаться ошибке амплитуды
+        ssb /= std::abs(ssb);
     }
     device.stopRx();
     return ok;
