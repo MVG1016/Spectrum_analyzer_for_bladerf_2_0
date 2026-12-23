@@ -107,9 +107,9 @@ protected:
             p.setPen(Qt::lightGray);
             p.drawText(QPointF(5, y + 4), QString::number(db));
         }
-        p.drawText(r.topLeft() + QPointF(8, 16), offset_ == 0 ? "Без калибровки (не дБм)" : "дБм");
+        p.drawText(r.topLeft() + QPointF(8, 16), offset_ == 0 ? "Uncalibrated (not dBm)" : "dBm");
         if (frame_.db.size() < 2) {
-            p.drawText(r, Qt::AlignCenter, "Нет данных: нажмите «Старт»");
+            p.drawText(r, Qt::AlignCenter, "No data: press Start");
             return;
         }
         drawWaterfall(p, QRectF(r.left(), r.bottom() + 28, r.width(), height() - r.bottom() - 36));
@@ -120,7 +120,7 @@ protected:
                        QString::number(lo_ + (hi_ - lo_) * i / 4, 'f', 3));
         }
         p.drawText(r.topRight() + QPointF(-160, 16),
-                   QString("Проход: %1 мс").arg(frame_.sweepMs, 0, 'f', 0));
+                   QString("Sweep: %1 ms").arg(frame_.sweepMs, 0, 'f', 0));
         if (hold_) trace(p, r, max_, QColor(255, 70, 70));
         trace(p, r, frame_.db, QColor(255, 235, 0));
 
@@ -128,24 +128,24 @@ protected:
         auto mark = [&](const QString& name, double mhz, const QColor& color) {
             const double level = levelAt(indexOf(mhz));
             p.setPen(color);
-            p.drawText(r.topLeft() + QPointF(8, line), QString("%1: %2 МГц, %3")
+            p.drawText(r.topLeft() + QPointF(8, line), QString("%1: %2 MHz, %3")
                            .arg(name).arg(mhz, 0, 'f', 3).arg(level, 0, 'f', 1));
             line += 18;
             if (mhz < lo_ || mhz > hi_) return;
             const QPointF pt(xOf(mhz), yOf(r, level));
             p.drawEllipse(pt, 5, 5);
             // у пика подписываем мощность, у маркеров имя
-            const QString tag = name == "Пик" ? QString("%1 %2").arg(level, 0, 'f', 1)
-                                    .arg(offset_ == 0 ? "отн. дБ" : "дБм") : name;
+            const QString tag = name == "Peak" ? QString("%1 %2").arg(level, 0, 'f', 1)
+                                    .arg(offset_ == 0 ? "rel. dB" : "dBm") : name;
             const double shift = pt.x() > r.right() - 90 ? -85 : 7;  // не выходить за край
             p.drawText(pt + QPointF(shift, -5), tag);
         };
-        if (peak_) mark("Пик", freqOf(maxIndex(lo_, hi_)), Qt::white);
+        if (peak_) mark("Peak", freqOf(maxIndex(lo_, hi_)), Qt::white);
         if (marker_[0] >= 0) mark("M1", marker_[0], QColor(0, 220, 255));
         if (marker_[1] >= 0) mark("M2", marker_[1], QColor(255, 90, 255));
         if (marker_[0] >= 0 && marker_[1] >= 0) {
             p.setPen(Qt::white);
-            p.drawText(r.topLeft() + QPointF(8, line), QString("Δ: %1 МГц, %2 дБ")
+            p.drawText(r.topLeft() + QPointF(8, line), QString("Δ: %1 MHz, %2 dB")
                 .arg(marker_[1] - marker_[0], 0, 'f', 3)
                 .arg(levelAt(indexOf(marker_[1])) - levelAt(indexOf(marker_[0])), 0, 'f', 1));
         }
@@ -202,8 +202,8 @@ private:
         const double level = levelAt(maxIndex(mhz - half, mhz + half));
         p.setPen(QPen(QColor(150, 150, 150), 1, Qt::DashLine));
         p.drawLine(QPointF(cursor_.x(), r.top()), QPointF(cursor_.x(), r.bottom()));
-        const QString text = QString("%1 МГц  %2 %3").arg(mhz, 0, 'f', 3).arg(level, 0, 'f', 1)
-                                 .arg(offset_ == 0 ? "отн. дБ" : "дБм");
+        const QString text = QString("%1 MHz  %2 %3").arg(mhz, 0, 'f', 3).arg(level, 0, 'f', 1)
+                                 .arg(offset_ == 0 ? "rel. dB" : "dBm");
         QRectF box = p.fontMetrics().boundingRect(text).adjusted(-5, -3, 5, 3);
         box.moveTopLeft(cursor_ + QPointF(14, 10));
         if (box.right() > r.right()) box.moveRight(cursor_.x() - 10);

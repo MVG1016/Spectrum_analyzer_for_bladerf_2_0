@@ -18,7 +18,7 @@ bool BladeRfDevice::open() {
         return false;
     }
     if (bladerf_is_fpga_configured(dev_) <= 0) {
-        error_ = "FPGA не сконфигурирована";
+        error_ = "FPGA is not configured";
         close();
         return false;
     }
@@ -31,7 +31,7 @@ void BladeRfDevice::close() {
 }
 
 bool BladeRfDevice::startRx(uint32_t sampleRate, uint32_t bandwidth, int gainDb, bool meta) {
-    if (!dev_) { error_ = "устройство не подключено"; return false; }
+    if (!dev_) { error_ = "device is not connected"; return false; }
     std::lock_guard<std::mutex> lock(setup_);
     // переоткрываем только когда передача не идёт, иначе она оборвётся
     if (!txActive_ && !open()) return false;

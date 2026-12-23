@@ -8,21 +8,21 @@
 
 class TxPanel : public QGroupBox {
 public:
-    QPushButton* start = new QPushButton("Начать передачу");
-    QPushButton* stop = new QPushButton("Стоп передачи");
+    QPushButton* start = new QPushButton("Start transmitting");
+    QPushButton* stop = new QPushButton("Stop TX");
 
-    TxPanel() : QGroupBox("Передача") {
+    TxPanel() : QGroupBox("Transmit") {
         channel_->addItems({"TX1", "TX2"});
-        mode_->addItems({"Одна частота", "Свип"});
+        mode_->addItems({"Single frequency", "Sweep"});
         auto form = new QFormLayout(this);
-        form->addRow("Канал", channel_);
-        form->addRow("Режим", mode_);
-        form->addRow("Частота / начало, МГц", from_);
-        form->addRow("Усиление / начало, дБ", gainFrom_);
-        form->addRow("Конец, МГц", to_);
-        form->addRow("Усиление в конце, дБ", gainTo_);
-        form->addRow("Шаг, МГц", step_);
-        form->addRow("Время на шаге, мс", dwell_);
+        form->addRow("Channel", channel_);
+        form->addRow("Mode", mode_);
+        form->addRow("Frequency / start, MHz", from_);
+        form->addRow("Gain / start, dB", gainFrom_);
+        form->addRow("Stop, MHz", to_);
+        form->addRow("Stop gain, dB", gainTo_);
+        form->addRow("Step, MHz", step_);
+        form->addRow("Dwell time, ms", dwell_);
         form->addRow(start);
         form->addRow(stop);
         connect(mode_, &QComboBox::currentIndexChanged, this, [this] { updateMode(); });

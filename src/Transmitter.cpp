@@ -18,8 +18,8 @@ bool runTransmit(BladeRfDevice& device, const TxSettings& s,
                 s.startGain + (s.stopGain - s.startGain) * static_cast<double>(k) / steps));
             ok = device.setTx(static_cast<uint64_t>(std::llround(mhz * 1e6)), gain);
             if (!ok) break;
-            report(L"TX: " + std::to_wstring(mhz) + L" МГц, усиление "
-                   + std::to_wstring(gain) + L" дБ");
+            report(L"TX: " + std::to_wstring(mhz) + L" MHz, gain "
+                   + std::to_wstring(gain) + L" dB");
             const auto until = std::chrono::steady_clock::now()
                                + std::chrono::milliseconds(s.dwellMs);
             do { ok = device.send(iq); }

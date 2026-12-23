@@ -38,11 +38,11 @@ bool runScan(BladeRfDevice& device, const ScanSettings& s,
     std::filesystem::create_directories(logDir, ec);
     const auto path = logDir / ("scan_" + timestamp("%Y%m%d_%H%M%S") + ".csv");
     std::ofstream log(path);
-    if (!log) { report(L"Ошибка: не удалось создать лог " + path.wstring()); return false; }
+    if (!log) { report(L"Error: cannot create the log " + path.wstring()); return false; }
     log << "time;frequency_MHz;power_dBFS\n";
 
     if (!device.startRx(device.txActive() ? 30720000 : 10000000, 1500000, 30)) {
-        report(L"Ошибка: " + widen(device.lastError()));
+        report(L"Error: " + widen(device.lastError()));
         return false;
     }
 
@@ -54,7 +54,7 @@ bool runScan(BladeRfDevice& device, const ScanSettings& s,
     for (long long k = 0; k <= steps && !cancel; ++k) {
         const double mhz = s.startMHz + k * s.stepMHz;
         if (!device.capture(static_cast<uint64_t>(std::llround(mhz * 1e6)), iq)) {
-            report(L"Ошибка: " + widen(device.lastError()));
+            report(L"Error: " + widen(device.lastError()));
             ok = false;
             break;
         }
@@ -64,16 +64,16 @@ bool runScan(BladeRfDevice& device, const ScanSettings& s,
         log.flush();
 
         wchar_t line[96];
-        swprintf(line, 96, L"%.3f МГц: %.1f dBFS", mhz, db);
+        swprintf(line, 96, L"%.3f MHz: %.1f dBFS", mhz, db);
         report(line);
     }
     device.stopRx();
 
     if (bestDb > -1000) {
         wchar_t line[128];
-        swprintf(line, 128, L"Максимум: %.3f МГц (%.1f dBFS)", bestMHz, bestDb);
+        swprintf(line, 128, L"Maximum: %.3f MHz (%.1f dBFS)", bestMHz, bestDb);
         report(line);
     }
-    report(L"Лог: " + path.wstring());
+    report(L"Log: " + path.wstring());
     return ok;
 }

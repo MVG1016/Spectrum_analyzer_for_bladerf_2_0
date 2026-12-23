@@ -17,7 +17,7 @@ bool runRecord(BladeRfDevice& device, const RecordSettings& s, const std::filesy
     const auto path = dir / ("iq_" + std::to_string(stamp) + "_" + std::to_string(
         std::llround(s.centerMHz * 1000)) + "kHz.sc16q11");
     std::ofstream file(path, std::ios::binary);
-    if (!file) { report(L"Ошибка: не удалось создать файл записи"); return false; }
+    if (!file) { report(L"Error: cannot create the recording file"); return false; }
 
     const auto rate = static_cast<uint32_t>(std::llround(s.rateMsps * 1e6));
     device.setQuickTune(false);
@@ -49,7 +49,7 @@ bool runRecord(BladeRfDevice& device, const RecordSettings& s, const std::filesy
     unsigned overruns = 0;
     int skip = 10;  // переходный процесс после настройки
     bool ok = true;
-    report(L"Запись началась...");
+    report(L"Recording started...");
     while (ok && !cancel && written < total) {
         std::vector<int16_t> block(16384 * 2);
         unsigned count = 0;
@@ -62,7 +62,7 @@ bool runRecord(BladeRfDevice& device, const RecordSettings& s, const std::filesy
         written += take;
         std::lock_guard<std::mutex> lock(mutex);
         if (diskError || queue.size() > 2000) {
-            report(L"Ошибка: диск не успевает или переполнен");
+            report(L"Error: the disk is too slow or full");
             ok = false;
         }
         queue.push_back(std::move(block));
@@ -78,8 +78,8 @@ bool runRecord(BladeRfDevice& device, const RecordSettings& s, const std::filesy
     std::ofstream(info) << "format=sc16q11\nfrequency_Hz=" << std::llround(s.centerMHz * 1e6)
                         << "\nsample_rate=" << rate << "\ngain_dB=" << s.gainDb
                         << "\nsamples=" << written << "\noverruns=" << overruns << '\n';
-    report(L"Записано отсчётов: " + std::to_wstring(written) +
-           L", потерь (overrun): " + std::to_wstring(overruns));
-    report(L"Файл: " + path.wstring());
+    report(L"Samples recorded: " + std::to_wstring(written) +
+           L", overruns: " + std::to_wstring(overruns));
+    report(L"File: " + path.wstring());
     return ok && !diskError;
 }
