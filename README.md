@@ -104,3 +104,6 @@ iq = (raw[0::2] + 1j * raw[1::2]) / 2048.0
 - **CMakeCache path error after moving the project:** delete `build` and configure again.
 - **`LNK1168`:** the application is still running; close it (`taskkill /IM bladerf.exe /F`).
 - **Freezes when restarting reception during transmission:** stop TX, reconnect the board and restart.
+
+
+![alt text](Wideband_spectrum.png)
